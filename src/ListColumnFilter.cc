@@ -15,6 +15,12 @@ ListColumnFilter::ListColumnFilter(ListColumn *column, int opid, char *value)
     , _empty_ref(!value[0])
 {
     _ref_member = _column->getNagiosObject(value);
+    if (_opid == OP_EQUAL || _opid == -OP_EQUAL) {
+        if (!_empty_ref)
+            logger(LG_INFO, "Sorry, equality for lists implemented only for emptyness");
+    } else if (_opid != OP_LESS && _opid != -OP_LESS) {
+        logger(LG_INFO, "Sorry, Operator %s for lists not implemented.", op_names_plus_8[8 + _opid]);
+    }
 }
 
 bool ListColumnFilter::accepts(void *data)
@@ -30,13 +36,9 @@ bool ListColumnFilter::accepts(void *data)
             return !is_member;
         case OP_EQUAL:
         case -OP_EQUAL:
-            if (_empty_ref)
-                return _column->isEmpty(data) == (_opid == OP_EQUAL);
-            logger(LG_INFO, "Sorry, equality for lists implemented only for emptyness");
-            return false;
+            return _empty_ref && (_column->isEmpty(data) == (_opid == OP_EQUAL));
 
         default:
-            logger(LG_INFO, "Sorry, Operator %s for lists not implemented.", op_names_plus_8[_opid]);
             return true;
     }
 }
