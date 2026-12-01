@@ -24,6 +24,7 @@ IntFormatTest::tearDown()
 {
 }
 
+// Xorshift RNG
 static uint64_t rng_state = 88172645463325252ULL;
 static uint64_t rng()
 {
