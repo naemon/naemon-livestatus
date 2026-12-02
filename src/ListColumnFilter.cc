@@ -19,7 +19,7 @@ ListColumnFilter::ListColumnFilter(ListColumn *column, int opid, char *value)
         if (!_empty_ref)
             logger(LG_INFO, "Sorry, equality for lists implemented only for emptyness");
     } else if (_opid != OP_LESS && _opid != -OP_LESS) {
-        logger(LG_INFO, "Sorry, Operator %s for lists not implemented.", op_names_plus_8[8 + _opid]);
+        log_unsupported_op(_opid, "lists");
     }
 }
 

@@ -115,7 +115,7 @@ bool Store::answerRequest(InputBuffer *input, OutputBuffer *output, int fd)
     else if (!strcmp(line, "GET"))
         answerGetRequest(input, output, "", fd); // only to get error message
     else if (!strncmp(line, "COMMAND ", 8)) {
-        answerCommandRequest(unescape_newlines(lstrip((char *)line + 8)), output);
+        answerCommandRequest(unescape_newlines(lstrip((char *)line + 8)), output, fd);
         output->setDoKeepalive(true);
     }
     else if (!strncmp(line, "LOGROTATE", 9)) {
@@ -123,13 +123,13 @@ bool Store::answerRequest(InputBuffer *input, OutputBuffer *output, int fd)
         rotate_log_file(time(0));
     }
     else {
-        logger(LG_INFO, "Invalid request '%s'", line);
+        logger(LG_WARN, "Invalid request '%s' from %s", line, current_peer().c_str());
         output->setError(RESPONSE_CODE_INVALID_REQUEST, "Invalid request method");
     }
     return output->doKeepalive();
 }
 
-void Store::answerCommandRequest(const char *command, OutputBuffer *output)
+void Store::answerCommandRequest(const char *command, OutputBuffer *output, int fd)
 {
     int ret, sd;
     char buf[4096];
@@ -146,7 +146,7 @@ void Store::answerCommandRequest(const char *command, OutputBuffer *output)
     while(read(sd, buf, 4095) > 0) {
         int code = atoi(buf);
         if(code != 200) {
-            logger(LG_INFO, "Unsuccessful command: '%s'", command);
+            logger(LG_WARN, "Unsuccessful command: '%s' from %s", command, current_peer().c_str());
             output->setError(RESPONSE_CODE_INVALID_REQUEST, "%s", rstrip(buf));
         }
     }

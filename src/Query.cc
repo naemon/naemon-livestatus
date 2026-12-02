@@ -7,7 +7,6 @@
 #include <stdlib.h>
 #include <sys/time.h>
 #include <errno.h>
-#include <syslog.h>
 
 #include "logger.h"
 #include "opids.h"
@@ -56,14 +55,17 @@ Query::Query(InputBuffer *input, OutputBuffer *output, Table *table) :
     table_tmp_storage(0)
 {
     _sorter.setQuery( this );
+    if (g_debug_level > 0)
+        logger(LG_INFO, "query: client %s", current_peer().c_str());
+    appendLoggedLine(string("GET ") + (table ? table->name() : ""));
 
+    int unsupported_before = g_unsupported_op_count;
     while (input->moreLines())
     {
         string line = input->nextLine();
         char *buffer = (char *)line.c_str();
         rstrip(buffer);
-        if (g_debug_level > 0)
-            logger(LG_INFO, "Query: %s", buffer);
+        appendLoggedLine(buffer);
         if (!strncmp(buffer, "Filter:", 7))
             parseFilterLine(lstrip(buffer + 7), true);
 
@@ -157,6 +159,13 @@ Query::Query(InputBuffer *input, OutputBuffer *output, Table *table) :
             break;
         }
     }
+
+    bool bad_filter = g_unsupported_op_count != unsupported_before;
+    if (output->hasError())
+        logger(LG_WARN, "Query rejected: %s", output->errorMessage().c_str());
+    // with debug enabled the lines were already logged while reading
+    if (g_debug_level == 0 && (bad_filter || output->hasError()))
+        logQuery(LG_WARN);
 }
 
 Query::~Query()
@@ -419,7 +428,7 @@ void Query::parseStatsLine(char *line)
     Column *column = _table->column(column_name);
     if (!column) {
         column = createDummyColumn(column_name);
-        logger(LOG_DEBUG, "%s: Replacing non-existing column '%s' with null column", _table->name(), column_name);
+        logger(LG_DEBUG, "%s: Replacing non-existing column '%s' with null column", _table->name(), column_name);
     }
 
     StatsColumn *stats_col;
@@ -469,7 +478,7 @@ void Query::parseFilterLine(char *line, bool is_filter)
 
     Column *column = _table->column(column_name);
     if (!column) {
-        logger(LOG_DEBUG, "%s: Replacing non-existing column '%s' with null column", _table->name(), column_name);
+        logger(LG_DEBUG, "%s: Replacing non-existing column '%s' with null column", _table->name(), column_name);
         column = createDummyColumn(column_name);
     }
 
@@ -520,7 +529,7 @@ void Query::parseSortLine(char *line)
     if( column_name != 0 ) {
         Column *column = _table->column(column_name);
         if (column == 0) {
-            logger(LOG_DEBUG, "%s: Replacing non-existing column '%s' with null column", _table->name(), column_name);
+            logger(LG_DEBUG, "%s: Replacing non-existing column '%s' with null column", _table->name(), column_name);
             column = createDummyColumn(column_name);
         }
 
@@ -546,7 +555,7 @@ void Query::parseAuthUserHeader(char *line)
 
 void Query::parseStatsGroupLine(char *line)
 {
-    logger(LOG_WARNING, "Warning: StatsGroupBy is deprecated. "
+    logger(LG_WARN, "Warning: StatsGroupBy is deprecated. "
                         "Please use Columns instead.");
     parseColumnsLine(line);
 }
@@ -562,7 +571,7 @@ void Query::parseColumnsLine(char *line)
         if (column)
             _columns.push_back(column);
         else {
-            logger(LOG_DEBUG, "%s: Replacing non-existing column '%s' with null column", _table->name(), column_name);
+            logger(LG_DEBUG, "%s: Replacing non-existing column '%s' with null column", _table->name(), column_name);
             Column *col = createDummyColumn(column_name);
             _columns.push_back(col);
         }
@@ -900,10 +909,47 @@ void Query::start()
 }
 
 
+void Query::appendLoggedLine(string line)
+{
+    if (_full_query.size() >= MAX_LOGGED_QUERY) {
+        _full_query_truncated = true;
+        return;
+    }
+    // control characters could fake log structure on a terminal
+    for (size_t i = 0; i < line.size(); i++)
+        if ((unsigned char)line[i] < 0x20)
+            line[i] = '?';
+    if (g_debug_level > 0)
+        logger(LG_INFO, "query: %s", line.c_str());
+    _full_query += line;
+    _full_query += '\n';
+    if (_full_query.size() > MAX_LOGGED_QUERY) {
+        _full_query.resize(MAX_LOGGED_QUERY);
+        _full_query_truncated = true;
+    }
+}
+
+// one log entry per query line, so the client cannot forge log lines
+void Query::logQuery(int priority)
+{
+    logger(priority, "query: client %s", current_peer().c_str());
+    size_t pos = 0;
+    while (pos < _full_query.size()) {
+        size_t nl = _full_query.find('\n', pos);
+        if (nl == string::npos)
+            nl = _full_query.size();
+        logger(priority, "query: %.*s", (int)(nl - pos), _full_query.c_str() + pos);
+        pos = nl + 1;
+    }
+    if (_full_query_truncated)
+        logger(priority, "query: (truncated at %d bytes)", (int)MAX_LOGGED_QUERY);
+}
+
 bool Query::timelimitReached()
 {
     if (_time_limit >= 0 && time(0) >= _time_limit_timeout) {
-        logger(LG_INFO, "Maximum query time of %d seconds exceeded!", _time_limit);
+        logger(LG_WARN, "Maximum query time of %d seconds exceeded!", _time_limit);
+        logQuery(LG_WARN);
         _output->setError(RESPONSE_CODE_LIMIT_EXCEEDED, "Maximum query time of %d seconds exceeded!", _time_limit);
         return true;
     }
@@ -914,7 +960,8 @@ bool Query::timelimitReached()
 bool Query::processDataset(void *data)
 {
     if (_output->size() > g_max_response_size) {
-        logger(LG_INFO, "Maximum response size of %lu bytes exceeded!", g_max_response_size);
+        logger(LG_WARN, "Maximum response size of %lu bytes exceeded!", g_max_response_size);
+        logQuery(LG_WARN);
         _output->setError(RESPONSE_CODE_LIMIT_EXCEEDED, "Maximum response size of %lu reached", g_max_response_size);
         return false;
     }
@@ -929,7 +976,8 @@ bool Query::processDataset(void *data)
         // When we reach the time limit we let the query fail. Otherwise the user will
         // not know that the answer is incomplete.
         if (_time_limit >= 0 && time(0) >= _time_limit_timeout) {
-            logger(LG_INFO, "Maximum query time of %d seconds exceeded!", _time_limit);
+            logger(LG_WARN, "Maximum query time of %d seconds exceeded!", _time_limit);
+            logQuery(LG_WARN);
             _output->setError(RESPONSE_CODE_LIMIT_EXCEEDED, "Maximum query time of %d seconds exceeded!", _time_limit);
             return false;
         }
@@ -959,7 +1007,8 @@ bool Query::processDataset(void *data)
                     for (_stats_group_spec_t::iterator iit = groupspec.begin(); iit != groupspec.end(); ++iit)
                         rowsize += sizeof(char*) * strlen((*iit).c_str());
                     if (_sorter.size() * rowsize > g_max_response_size) {
-                        logger(LG_INFO, "Maximum response size of %lu bytes exceeded!", g_max_response_size);
+                        logger(LG_WARN, "Maximum response size of %lu bytes exceeded!", g_max_response_size);
+                        logQuery(LG_WARN);
                         _output->setError(RESPONSE_CODE_LIMIT_EXCEEDED, "Maximum response size of %lu reached", g_max_response_size);
                         return false;
                     }

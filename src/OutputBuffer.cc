@@ -11,6 +11,7 @@
 
 #include "logger.h"
 #include "Query.h"
+#include "InputBuffer.h"
 
 #define WRITE_TIMEOUT_USEC 100000
 
@@ -103,7 +104,7 @@ void OutputBuffer::writeData(int fd, const char *write_from, size_t to_write)
         if (retval > 0 && FD_ISSET(fd, &fds)) {
             ssize_t w = write(fd, write_from, to_write);
             if (w < 0) {
-                logger(LG_INFO, "Couldn't write %zu bytes to client socket: %s", to_write, strerror(errno));
+                logger(LG_WARN, "Couldn't write %zu bytes to client socket of %s: %s", to_write, current_peer().c_str(), strerror(errno));
                 break;
             }
             else if (w == 0)

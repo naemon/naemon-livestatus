@@ -59,7 +59,7 @@ public:
 private:
     Table *findTable(string name);
     void answerGetRequest(InputBuffer *, OutputBuffer *, const char *, int fd);
-    void answerCommandRequest(const char *, OutputBuffer *);
+    void answerCommandRequest(const char *, OutputBuffer *, int);
 };
 
 #endif // Store_h

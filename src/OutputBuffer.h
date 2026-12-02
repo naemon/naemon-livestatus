@@ -86,6 +86,7 @@ public:
     void setDoKeepalive(bool d) { _do_keepalive = d; }
     bool doKeepalive() { return _do_keepalive; }
     void setError(unsigned code, const char *format, ...);
+    const string &errorMessage() { return _error_message; }
     bool hasError() { return _error_message != ""; }
     bool isAlive(int fd);
 

@@ -23,6 +23,11 @@
 #include <deque>
 using namespace std;
 
+// "1.2.3.4:port", or "unix pid=.. uid=.." for local sockets
+std::string peer_description(int fd);
+// peer of this thread's connection, resolved when it was accepted
+const std::string &current_peer();
+
 class InputBuffer
 {
     int _fd;

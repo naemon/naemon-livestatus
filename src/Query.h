@@ -40,9 +40,13 @@ class Aggregator;
 #define ANDOR_NEGATE 2
 
 
+#define MAX_LOGGED_QUERY (1024 * 1024) // 1MB
+
 class Query
 {
     OutputBuffer *_output;
+    string        _full_query;
+    bool          _full_query_truncated = false;
     Table        *_table;
     AndingFilter  _filter;
     contact      *_auth_user;
@@ -101,6 +105,8 @@ public:
     ~Query();
     bool processDataset(void *);
     bool timelimitReached();
+    void logQuery(int priority);
+    void appendLoggedLine(string line);
     void start();
     void finish();
     void setDefaultColumns(const char *);

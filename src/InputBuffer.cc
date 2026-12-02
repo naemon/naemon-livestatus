@@ -2,6 +2,10 @@
 // This file is part of the naemon project: https://www.naemon.io
 // See LICENSE file in the project root for details.
 
+#include <stdio.h>
+#include <sys/socket.h>
+#include <netinet/in.h>
+#include <arpa/inet.h>
 #include <sys/select.h>
 #include <sys/time.h>
 #include <string.h>
@@ -18,6 +22,39 @@ extern int g_idle_timeout_msec;
 
 bool timeout_reached(const struct timeval *, int);
 
+std::string peer_description(int fd)
+{
+    char ip[INET6_ADDRSTRLEN], peer[160];
+    struct sockaddr_storage ss;
+    socklen_t sl = sizeof(ss);
+    struct ucred uc;
+    socklen_t ul = sizeof(uc);
+    if (getpeername(fd, (struct sockaddr *)&ss, &sl) == 0) {
+        if (ss.ss_family == AF_INET) {
+            struct sockaddr_in *in = (struct sockaddr_in *)&ss;
+            if (inet_ntop(AF_INET, &in->sin_addr, ip, sizeof(ip))) {
+                snprintf(peer, sizeof(peer), "%s:%d", ip, ntohs(in->sin_port));
+                return peer;
+            }
+        } else if (ss.ss_family == AF_INET6) {
+            struct sockaddr_in6 *in6 = (struct sockaddr_in6 *)&ss;
+            if (inet_ntop(AF_INET6, &in6->sin6_addr, ip, sizeof(ip))) {
+                snprintf(peer, sizeof(peer), "[%s]:%d", ip, ntohs(in6->sin6_port));
+                return peer;
+            }
+        }
+    }
+    if (getsockopt(fd, SOL_SOCKET, SO_PEERCRED, &uc, &ul) == 0) {
+        snprintf(peer, sizeof(peer), "unix pid=%d uid=%d", (int)uc.pid, (int)uc.uid);
+        return peer;
+    }
+    return "unknown";
+}
+
+static thread_local std::string g_current_peer = "unknown";
+
+const std::string &current_peer() { return g_current_peer; }
+
 InputBuffer::InputBuffer(int *termination_flag)
   : _termination_flag(termination_flag)
 {
@@ -29,6 +66,7 @@ InputBuffer::InputBuffer(int *termination_flag)
 void InputBuffer::setFd(int fd)
 {
     _fd = fd;
+    g_current_peer = peer_description(fd);
     _read_pointer = _write_pointer = _readahead_buffer;
     _requestlines.clear();
 }
@@ -76,7 +114,7 @@ int InputBuffer::readRequest()
                 int rd = readData(); // tries to read in further data into buffer
                 if (rd == IB_TIMEOUT) {
                     if (query_started) {
-                        logger(LG_INFO, "Timeout of %d ms exceeded while reading query", g_query_timeout_msec);
+                        logger(LG_WARN, "Timeout of %d ms exceeded while reading query from %s", g_query_timeout_msec, current_peer().c_str());
                         return IB_TIMEOUT;
                     }
                     // Check if we exceeded the maximum time between two queries
@@ -130,7 +168,7 @@ int InputBuffer::readRequest()
             }
             // buffer is full, but still no end of line found => buffer is too small
             else {
-                logger(LG_INFO, "Error: maximum length of request line exceeded");
+                logger(LG_WARN, "Maximum length of request line exceeded, from %s", current_peer().c_str());
                 return IB_LINE_TOO_LONG;
             }
         }

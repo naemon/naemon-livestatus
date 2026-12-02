@@ -10,7 +10,10 @@ const char *op_names_plus_8[] = {
     "(invalid)", "=", "~", "=~", "~~", ">", "<"
 };
 
+thread_local int g_unsupported_op_count = 0;
+
 void log_unsupported_op(int opid, const char *what)
 {
-    logger(LG_INFO, "Sorry, Operator %s for %s not implemented.", op_names_plus_8[8 + opid], what);
+    g_unsupported_op_count++;
+    logger(LG_WARN, "Sorry, Operator %s for %s not implemented.", op_names_plus_8[8 + opid], what);
 }
