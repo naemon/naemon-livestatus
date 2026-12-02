@@ -7,7 +7,12 @@ on:
 
 jobs:
   citest:
-    runs-on: ubuntu-26.04
+    strategy:
+      fail-fast: false
+      matrix:
+        runs-on: [ubuntu-26.04, ubuntu-26.04-arm]
+    runs-on: ${{ matrix.runs-on }}
+    name: CI (${{ matrix.runs-on }})
     steps:
       - uses: actions/checkout@v7
       #- name: Setup tmate session, see https://github.com/marketplace/actions/debugging-with-tmate
