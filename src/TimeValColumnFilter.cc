@@ -15,6 +15,8 @@ TimeValColumnFilter::TimeValColumnFilter(TimeValColumn *column, int opid, char *
     , _negate(opid < 0)
     , _ref_value(convertRefValue(value))
 {
+    if (_opid != OP_EQUAL && _opid != OP_GREATER && _opid != OP_LESS)
+        log_unsupported_op(opid, "timeval");
 }
 
 // offset from Localtime: header
@@ -42,7 +44,6 @@ bool TimeValColumnFilter::accepts(void *data)
         case OP_LESS:
             pass = act_value.tv_sec < _ref_value.tv_sec || (act_value.tv_sec == _ref_value.tv_sec && act_value.tv_usec < _ref_value.tv_usec); break;
         default:
-            logger(LG_INFO, "Sorry. Operator %s for timeval not implemented.", op_names_plus_8[_opid]);
             break;
     }
     return pass != _negate;

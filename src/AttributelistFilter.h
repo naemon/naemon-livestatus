@@ -7,6 +7,7 @@
 
 #include "config.h"
 #include "Filter.h"
+#include "opids.h"
 #include <stdlib.h>
 
 class AttributelistColumn;
@@ -20,7 +21,11 @@ class AttributelistFilter : public Filter
 
 public:
     AttributelistFilter(AttributelistColumn *column, int opid, unsigned long ref) :
-        _column(column), _opid(abs(opid)), _negate(opid < 0), _ref(ref) {}
+        _column(column), _opid(abs(opid)), _negate(opid < 0), _ref(ref)
+    {
+        if (_opid == OP_EQUAL_ICASE)
+            log_unsupported_op(opid, "attribute lists");
+    }
     bool accepts(void *data);
 };
 

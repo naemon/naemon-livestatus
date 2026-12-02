@@ -36,7 +36,6 @@ bool HostlistColumnFilter::accepts(void *data)
             is_member = false;
             break;
         default:
-            logger(LG_INFO, "Sorry, Operator %s for host lists lists not implemented.", op_names_plus_8[_opid]);
             return true;
     }
     if (g_tree_lookup(mem, _ref_value.c_str()))

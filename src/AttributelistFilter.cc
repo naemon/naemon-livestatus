@@ -45,7 +45,7 @@ bool AttributelistFilter::accepts(void *data)
         case OP_REGEX_ICASE:
             pass = (act_value & _ref) != 0; break;
         default:
-            logger(LG_INFO, "Sorry. Operator %s not implemented for attribute lists", op_names_plus_8[_opid]);
+            break;
     }
     return pass != _negate;
 }

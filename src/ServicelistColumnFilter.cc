@@ -16,6 +16,9 @@
     if (abs(_opid) == OP_EQUAL && !refvalue[0])
         return; // test for emptiness is allowed
 
+    if (opid != OP_LESS && opid != -OP_LESS)
+        log_unsupported_op(opid, "service lists");
+
     if(!_show_host) {
         _ref_service = refvalue;
     } else {
@@ -58,7 +61,6 @@ bool ServicelistColumnFilter::accepts(void *data)
         case OP_LESS:
             return !is_member;
         default:
-            logger(LG_INFO, "Sorry, Operator %s for service lists lists not implemented.", op_names_plus_8[_opid]);
             return true;
     }
 }

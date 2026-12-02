@@ -17,6 +17,9 @@
     if (abs(_opid) == OP_EQUAL && !refvalue[0])
         return; // test for emptiness is allowed
 
+    if (opid != OP_LESS && opid != -OP_LESS)
+        log_unsupported_op(opid, "host dependency lists");
+
     _ref_host = refvalue;
 }
 
@@ -45,7 +48,6 @@ bool HostlistDependencyColumnFilter::accepts(void *data)
         case OP_LESS:
             return !is_member;
         default:
-            logger(LG_INFO, "Sorry, Operator %s for host dependecy lists lists not implemented.", op_names_plus_8[_opid]);
             return true;
     }
 }

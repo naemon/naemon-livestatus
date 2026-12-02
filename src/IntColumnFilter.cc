@@ -15,6 +15,8 @@
     , _negate(opid < 0)
       , _ref_string(value)
 {
+    if (_opid != OP_EQUAL && _opid != OP_GREATER && _opid != OP_LESS)
+        log_unsupported_op(opid, "integers");
 }
 
 int32_t IntColumnFilter::convertRefValue()
@@ -35,7 +37,6 @@ bool IntColumnFilter::accepts(void *data)
         case OP_LESS:
             pass = act_value < ref_value; break;
         default:
-            logger(LG_INFO, "Sorry. Operator %s for integers not implemented.", op_names_plus_8[_opid]);
             break;
     }
     return pass != _negate;

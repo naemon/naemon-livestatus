@@ -21,6 +21,8 @@
     , _regex(0)
 #endif
 {
+    if (_column->type() != COLTYPE_DICT && _opid != OP_LESS)
+        log_unsupported_op(opid, "custom variable lists");
     // Prepare part in case of DICT filter
     if (_column->type() == COLTYPE_DICT) {
         /* Filter for custom_variables:
@@ -133,7 +135,6 @@ bool CustomVarsFilter::accepts(void *data)
             case OP_LESS:
                 return (!is_member) == (!_negate);
             default:
-                logger(LG_INFO, "Sorry, Operator %s for custom variable lists not implemented.", op_names_plus_8[_opid]);
                 return true;
         }
     }

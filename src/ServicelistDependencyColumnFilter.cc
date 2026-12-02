@@ -18,6 +18,9 @@
     if (abs(_opid) == OP_EQUAL && !refvalue[0])
         return; // test for emptiness is allowed
 
+    if (opid != OP_LESS && opid != -OP_LESS)
+        log_unsupported_op(opid, "service dependency lists");
+
     // ref_value must be of from hostname HOSTSERVICE_SEPARATOR service_description
     char *sep = index(refvalue, HOSTSERVICE_SEPARATOR);
     if (!sep) {
@@ -56,7 +59,6 @@ bool ServicelistDependencyColumnFilter::accepts(void *data)
         case OP_LESS:
             return !is_member;
         default:
-            logger(LG_INFO, "Sorry, Operator %s for service dependecy lists lists not implemented.", op_names_plus_8[_opid]);
             return true;
     }
 }

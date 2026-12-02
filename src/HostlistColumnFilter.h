@@ -8,6 +8,7 @@
 #include "config.h"
 
 #include "Filter.h"
+#include "opids.h"
 #include <string>
 using namespace std;
 
@@ -21,7 +22,11 @@ class HostlistColumnFilter : public Filter
 
 public:
     HostlistColumnFilter(HostlistColumn *column, int opid, char *refvalue)
-        : _hostlist_column(column), _opid(opid), _ref_value(refvalue) {}
+        : _hostlist_column(column), _opid(opid), _ref_value(refvalue)
+    {
+        if (opid != OP_LESS && opid != -OP_LESS && !(abs(opid) == OP_EQUAL && !refvalue[0]))
+            log_unsupported_op(opid, "host lists");
+    }
     bool accepts(void *data);
 };
 

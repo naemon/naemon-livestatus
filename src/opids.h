@@ -21,4 +21,6 @@ extern const char *op_names_plus_8[];
 // The negation is represented by negating the value of the operator.
 // Example >= is represented as -6 (- OP_LESS)
 
+void log_unsupported_op(int opid, const char *what);
+
 #endif // opids_h

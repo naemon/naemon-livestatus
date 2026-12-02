@@ -14,6 +14,8 @@ DoubleColumnFilter::DoubleColumnFilter(DoubleColumn *column, int opid, char *val
     , _opid(abs(opid))
     , _negate(opid < 0)
 {
+    if (_opid != OP_EQUAL && _opid != OP_GREATER && _opid != OP_LESS)
+        log_unsupported_op(opid, "float columns");
 }
 
 bool DoubleColumnFilter::accepts(void *data)
@@ -28,7 +30,6 @@ bool DoubleColumnFilter::accepts(void *data)
         case OP_LESS:
             pass = act_value < _ref_value; break;
         default:
-            logger(LG_INFO, "Sorry. Operator %s for float columns not implemented.", op_names_plus_8[_opid]);
             break;
     }
     return pass != _negate;

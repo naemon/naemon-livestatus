@@ -24,6 +24,8 @@
 #ifdef HAVE_ICU
     UErrorCode status = U_ZERO_ERROR;
 #endif
+    if (_opid < OP_EQUAL || _opid > OP_LESS)
+        log_unsupported_op(opid, "strings");
     if (_opid == OP_REGEX || _opid == OP_REGEX_ICASE) {
         if (strchr(value, '{') || strchr(value, '}')) {
             setError(RESPONSE_CODE_INVALID_HEADER, "disallowed regular expression '%s': must not contain { or }", value);
@@ -94,8 +96,6 @@ bool StringColumnFilter::accepts(void *data)
         case OP_LESS:
             pass = 0 < strcmp(_ref_string.c_str(), act_string); break;
         default:
-            // this should never be reached, all operators are handled
-            logger(LG_INFO, "Sorry. Operator %s for strings not implemented.", op_names_plus_8[_opid]);
             break;
     }
     return pass != _negate;

@@ -15,6 +15,8 @@ TimeColumnFilter::TimeColumnFilter(TimeColumn *column, int opid, char *value)
     , _negate(opid < 0)
     , _ref_value(convertRefValue(value))
 {
+    if (_opid != OP_EQUAL && _opid != OP_GREATER && _opid != OP_LESS)
+        log_unsupported_op(opid, "time_t");
 }
 
 // offset from Localtime: header
@@ -41,7 +43,6 @@ bool TimeColumnFilter::accepts(void *data)
         case OP_LESS:
             pass = act_value < _ref_value; break;
         default:
-            logger(LG_INFO, "Sorry. Operator %s for time_t not implemented.", op_names_plus_8[_opid]);
             break;
     }
     return pass != _negate;
