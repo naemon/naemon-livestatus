@@ -7,10 +7,12 @@
 
 #include "NumberFormat.h"
 
-// Writes the decimal digits of value, and a '-' prefix for negative values,
-// Last digit at written at *(end-1) . *(end) contains "\0"
-// Returns a pointer to the first digit, or pointer to '-' char if the value is negative
-// Requires an adequately sized buffer for integer size, and passing *end correctly
+// Writes the decimal digits of value, and a '-' prefix for negative values.
+// The last digit is written at *(end-1), so the result is the range
+// [returned, end).  No terminator is written: end must point one past the end
+// of the buffer, and callers use the returned pointer together with end (or
+// the length end - returned) instead of a C string.
+// Returns a pointer to the first digit, or to the '-' if the value is negative.
 static inline char *formatIntegerBackward(char *end, int64_t value){
     if (value < 0) {
         // INT64_MIN cannot be negated, because its magnitude (absolute value) does not fit in an int64_t;

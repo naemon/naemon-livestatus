@@ -8,13 +8,15 @@
 #include <cstdint>
 #include <stdint.h>
 
-// snprintf() spends time parsing its format and variadic arugments, which can be avoided
-// snprintf() does not cache its (input + format) -> (output) . It is however a pure function, and can be cached
+// snprintf() spends time parsing its format and its variadic arguments, and
+// setting up the call, which can be avoided for plain decimal conversions.
 
-// Writes the decimal digits of value with the last (smallest) digit at *(end-1)
-// *end should contain the "\0" to end the string
+// Writes the decimal digits of value with the last (smallest) digit at *(end-1).
+// The result is the range [returned, end); no terminator is written, so end
+// must point one past the end of the buffer and callers use the returned
+// pointer together with end (or the length end - returned) instead of a C
+// string.
 // Returns a pointer to the first digit.
-// Requires an adequately sized buffer and passing the *end correctly.
 static inline char *formatUnsignedBackward(char *end, uint64_t value)
 {
     do {
