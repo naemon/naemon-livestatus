@@ -323,7 +323,7 @@ time_t Logfile::end()
         for (int j = BUFFER_SIZE - 2; j >= 0; j--) {
             if(buffer[j] == '\n' && buffer[j+1] == '[') {
                 lseek(fd, pos+j+2, SEEK_END);
-                read(fd, buffer, 10);
+                if(read(fd, buffer, 10) < 0) break;
                 buffer[10] = '\x0';
                 _end = atoi(buffer);
                 break;
