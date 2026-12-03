@@ -12,6 +12,13 @@ AC_CHECK_PROG(has_cucumber, [cucumber], [yes])
 AM_CONDITIONAL([HAVE_CUCUMBER], [test "x$has_cucumber" = "xyes"])
 # Checks for programs.
 AC_PROG_CXX
+AC_LANG_PUSH([C++])
+AC_COMPILE_IFELSE([AC_LANG_PROGRAM([[thread_local int value;]], [[return value;]])], [], [
+  CXXFLAGS="$CXXFLAGS -std=gnu++11"
+  AC_COMPILE_IFELSE([AC_LANG_PROGRAM([[thread_local int value;]], [[return value;]])], [],
+                    [AC_MSG_ERROR([a C++ compiler with thread_local support is required])])
+])
+AC_LANG_POP([C++])
 AC_PROG_CC
 AM_PROG_CC_C_O
 m4_ifdef([AM_PROG_AR], [AM_PROG_AR], [true])
