@@ -469,7 +469,12 @@ static void schedule_timeperiods_cache_update(struct nm_event_execution_properti
 void shutdown_threads() {
     size_t i;
 
+    pthread_mutex_lock(&g_wait_mutex);
     g_should_terminate = true;
+    for (i = 0; i < WT_NUM_TRIGGERS; ++i)
+        pthread_cond_broadcast(&g_wait_cond[i]);
+    pthread_mutex_unlock(&g_wait_mutex);
+
     close_socket();
 
     /*
