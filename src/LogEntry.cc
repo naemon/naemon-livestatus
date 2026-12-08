@@ -363,6 +363,9 @@ inline bool LogEntry::handleExternalCommandEntry()
         scan++;
 
         char * cmd = next_token(&scan, ';');
+        if (cmd == NULL)
+            return true; // incomplete log fragment has no command token
+
         if(strstr(cmd, "_HOST") && !strstr(cmd, "_HOSTGROUP")) {
             _host_name    = next_token(&scan, ';');
         }
