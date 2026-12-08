@@ -39,6 +39,18 @@ LogEntryTest::testParserIncompleteLine()
 	free(line);
 }
 
+void
+LogEntryTest::testParserEmptyExternalCommand()
+{
+	char * line = strdup("[1570658402] EXTERNAL COMMAND: ");
+	LogEntry * entry = new LogEntry(2, line);
+	CPPUNIT_ASSERT_EQUAL((unsigned int) LOGCLASS_COMMAND, entry->_logclass);
+	CPPUNIT_ASSERT(entry->_host_name == NULL);
+	CPPUNIT_ASSERT(entry->_svc_desc == NULL);
+	delete entry;
+	free(line);
+}
+
 int main(int argc, char * argv[])
 {
 	CppUnit::Test *suite = CppUnit::TestFactoryRegistry::getRegistry().makeTest();
