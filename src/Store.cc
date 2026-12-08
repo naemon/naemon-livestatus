@@ -4,6 +4,7 @@
 
 #include <string.h>
 #include <sys/time.h>
+#include <unistd.h>
 
 #include "Store.h"
 #include "Query.h"
@@ -132,6 +133,7 @@ bool Store::answerRequest(InputBuffer *input, OutputBuffer *output, int fd)
 void Store::answerCommandRequest(const char *command, OutputBuffer *output, int fd)
 {
     int ret, sd;
+    ssize_t bytes_read;
     char buf[4096];
     sd = nsock_unix(qh_socket_path, NSOCK_TCP | NSOCK_CONNECT);
     if (sd < 0) {
@@ -143,7 +145,8 @@ void Store::answerCommandRequest(const char *command, OutputBuffer *output, int 
         logger(LG_INFO, "failed to submit command by query handler");
     }
     output->reset();
-    while(read(sd, buf, 4095) > 0) {
+    while((bytes_read = read(sd, buf, sizeof(buf) - 1)) > 0) {
+        buf[bytes_read] = '\0';
         int code = atoi(buf);
         if(code != 200) {
             logger(LG_WARN, "Unsuccessful command: '%s' from %s", command, current_peer().c_str());
