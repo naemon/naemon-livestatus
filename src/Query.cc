@@ -1042,6 +1042,15 @@ bool Query::processDataset(void *data)
                     return true;
 
                 printRow( data );
+
+                // catch a row whose last column crossed the cap, so the limit
+                // still fires when the oversized row is the last one rendered
+                if (_output->size() > g_max_response_size) {
+                    logger(LG_WARN, "Maximum response size of %lu bytes exceeded!", g_max_response_size);
+                    logQuery(LG_WARN);
+                    _output->setError(RESPONSE_CODE_LIMIT_EXCEEDED, "Maximum response size of %lu reached", g_max_response_size);
+                    return false;
+                }
             }
         }
     }
@@ -1054,6 +1063,14 @@ void Query::printRow( void *data ) {
             it != _columns.end();
             ++it)
     {
+        // enforce the response cap while rendering the row, not only between
+        // rows, so a single wide row cannot overshoot it by more than one column
+        if (_output->size() > g_max_response_size) {
+            logger(LG_WARN, "Maximum response size of %lu bytes exceeded!", g_max_response_size);
+            logQuery(LG_WARN);
+            _output->setError(RESPONSE_CODE_LIMIT_EXCEEDED, "Maximum response size of %lu reached", g_max_response_size);
+            return;
+        }
         if (it != _columns.begin())
             outputFieldSeparator();
         Column *column = *it;
