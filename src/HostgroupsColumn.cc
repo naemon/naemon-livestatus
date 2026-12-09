@@ -5,6 +5,9 @@
 #include "HostgroupsColumn.h"
 #include "nagios.h"
 #include "Query.h"
+#include "TableHostgroups.h"
+
+extern TableHostgroups *g_table_hostgroups;
 
 objectlist *HostgroupsColumn::getData(void *data)
 {
@@ -20,15 +23,20 @@ void HostgroupsColumn::output(void *data, Query *query)
 {
     query->outputBeginList();
     objectlist *list = getData(data);
+    contact *auth_user = query->authUser();
     if (list) {
         bool first = true;
         while (list) {
             hostgroup *sg = (hostgroup *)list->object_ptr;
-            if (!first)
-                query->outputListSeparator();
-            else
-                first = false;
-            query->outputString(sg->group_name);
+            // honor group_authorization like the hostgroups table does,
+            // so the column never leaks a group the contact may not see
+            if (!auth_user || g_table_hostgroups->isAuthorized(auth_user, sg)) {
+                if (!first)
+                    query->outputListSeparator();
+                else
+                    first = false;
+                query->outputString(sg->group_name);
+            }
             list = list->next;
         }
     }
