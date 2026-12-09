@@ -1400,6 +1400,10 @@ void Query::outputString(const char *value)
             // interpret two-Byte UTF-8 sequences in mode 'utf8' and 'mixed'
             else if ((g_data_encoding == ENCODING_UTF8 || g_data_encoding == ENCODING_MIXED)
                     && ((*r & 0xE0) == 0xC0)) {
+                if (chars_left < 2) {
+                    logger(LG_INFO, "Ignoring invalid UTF-8 sequence in string '%s'", value);
+                    break; // end of string. No use in continuing
+                }
                 outputUnicodeEscape(((*r & 31) << 6) | (*(r+1) & 0x3F)); // 2 byte encoding
                 r++;
                 chars_left--;
