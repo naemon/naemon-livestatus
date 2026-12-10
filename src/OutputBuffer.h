@@ -11,9 +11,7 @@
 #include <string.h>
 using namespace std;
 
-#define INITIAL_OUTPUT_BUFFER_SIZE 1024
-// a buffer that has grown beyond this is shrunk back to INITIAL_OUTPUT_BUFFER_SIZE
-// on reset(), so a keepalive connection does not retain its peak allocation
+#define INITIAL_OUTPUT_BUFFER_SIZE (1024*1024)
 #define OUTPUT_BUFFER_SHRINK_SIZE (16 * INITIAL_OUTPUT_BUFFER_SIZE)
 
 #define RESPONSE_CODE_OK                 200

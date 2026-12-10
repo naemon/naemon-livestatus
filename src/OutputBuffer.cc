@@ -37,10 +37,10 @@ void OutputBuffer::reset()
     _response_code = RESPONSE_CODE_OK;
     _do_keepalive = false;
     _error_message = "";
-    // return a buffer that grew well beyond the initial size, so a keepalive
-    // connection does not retain its peak allocation between queries
+    // for a buffer that grew well beyond the initial size, resize it.
+    // keepalive connection will not retain its peak allocation between queries.
     if (_max_size > OUTPUT_BUFFER_SHRINK_SIZE) {
-        _max_size = INITIAL_OUTPUT_BUFFER_SIZE;
+        _max_size = OUTPUT_BUFFER_SHRINK_SIZE;
         _buffer = (char *)realloc(_buffer, _max_size);
         _end = _buffer + _max_size;
         _writepos = _buffer;
