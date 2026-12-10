@@ -8,6 +8,7 @@
 #include <unistd.h>
 #include <stdarg.h>
 #include <errno.h>
+#include <poll.h>
 
 #include "logger.h"
 #include "Query.h"
@@ -90,25 +91,25 @@ void OutputBuffer::flush(int fd)
 
 void OutputBuffer::writeData(int fd, const char *write_from, size_t to_write)
 {
-    struct timeval tv;
     while (!*_termination_flag && to_write > 0)
     {
-        tv.tv_sec  = WRITE_TIMEOUT_USEC / 1000000;
-        tv.tv_usec = WRITE_TIMEOUT_USEC % 1000000;
+        /* poll() instead of select(): select()'s fd_set overflows for fd
+         * numbers >= FD_SETSIZE and corrupts the stack. POLLOUT|POLLERR|POLLHUP
+         * matches select()'s notion of writability, including errors/hangup. */
+        struct pollfd pfd;
+        pfd.fd = fd;
+        pfd.events = POLLOUT;
+        pfd.revents = 0;
 
-        fd_set fds;
-        FD_ZERO(&fds);
-        FD_SET(fd, &fds);
-
-        int retval = select(fd + 1, NULL, &fds, NULL, &tv);
-        if (retval > 0 && FD_ISSET(fd, &fds)) {
+        int retval = poll(&pfd, 1, WRITE_TIMEOUT_USEC / 1000);
+        if (retval > 0 && (pfd.revents & (POLLOUT | POLLERR | POLLHUP))) {
             ssize_t w = write(fd, write_from, to_write);
             if (w < 0) {
                 logger(LG_WARN, "Couldn't write %zu bytes to client socket of %s: %s", to_write, current_peer().c_str(), strerror(errno));
                 break;
             }
             else if (w == 0)
-                logger(LG_INFO, "Strange: wrote 0 bytes in spite of positive select()");
+                logger(LG_INFO, "Strange: wrote 0 bytes in spite of positive poll()");
             else {
                 to_write -= w;
             }
@@ -118,23 +119,25 @@ void OutputBuffer::writeData(int fd, const char *write_from, size_t to_write)
 
 bool OutputBuffer::isAlive(int fd)
 {
-    struct timeval tv = {0};
-    fd_set fds;
-    FD_ZERO(&fds);
-    FD_SET(fd, &fds);
+    /* poll() instead of select(): select()'s fd_set overflows for fd
+     * numbers >= FD_SETSIZE and corrupts the stack. */
+    struct pollfd pfd;
+    pfd.fd = fd;
+    pfd.events = POLLOUT;
+    pfd.revents = 0;
 
-    int retval = select(fd + 1, NULL, &fds, NULL, &tv);
-    if (retval > 0 && FD_ISSET(fd, &fds)) {
+    int retval = poll(&pfd, 1, 0);
+    if (retval > 0 && (pfd.revents & (POLLOUT | POLLERR | POLLHUP))) {
         ssize_t w = write(fd, "", 0);
         if (w < 0) {
-            // select returned file handle, but write failed -> client is gone
+            // poll reported the socket, but write failed -> client is gone
             return false;
         }
-        // select returned file handle and write succeeded -> client is alive
+        // poll reported the socket and write succeeded -> client is alive
         return true;
     }
 
-    // select returned no file handle -> client is gone
+    // poll reported nothing -> client is gone
     return false;
 }
 

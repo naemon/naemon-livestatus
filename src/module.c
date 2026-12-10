@@ -56,6 +56,7 @@ int g_query_timeout_msec = 10 * 1000;      /* maximum time for reading a query *
 size_t g_thread_stack_size = 65536; /* stack size of threads */
 pthread_t **g_client_threads;
 size_t g_num_client_threads;
+size_t g_max_client_threads = 1024; /* limit on concurrent client threads; 0 = no limit */
 
 #define false 0
 #define true 1
@@ -114,10 +115,22 @@ static int accept_connection(int sd, int events, void *discard)
     pthread_t *thr;
     pthread_attr_t attr;
     do_statistics();
-    pthread_attr_init(&attr);
-    size_t defsize;
 
     reap_client_threads(); /* try to join any finished client threads */
+
+    /* Limit the number of concurrent client threads: each thread pins a
+     * stack and memory for the lifetime of the connection, and past what
+     * the process can back, pthread_create aborts instead of failing.
+     * Reject new connections beyond the limit (0 disables the limit). */
+    if (g_max_client_threads > 0 && g_num_client_threads >= g_max_client_threads) {
+        logger(LG_WARN, "Too many client threads (%zu of %zu), rejecting connection",
+               g_num_client_threads, g_max_client_threads);
+        close(cc);
+        return 0;
+    }
+
+    pthread_attr_init(&attr);
+    size_t defsize;
 
     if (g_debug_level >= 2 && 0 == pthread_attr_getstacksize(&attr, &defsize))
       logger(LG_INFO, "Default stack size is %lu", defsize);
@@ -698,7 +711,11 @@ void livestatus_parse_arguments(const char *args_orig)
                         g_max_response_size, g_max_response_size / (1024.0*1024.0));
             }
             else if (!strcmp(left, "num_client_threads")) {
-                logger(LG_INFO, "Ignoring deprecated option %s, there is no longer a limit to the number of concurrent threads", left);
+                g_max_client_threads = strtoul(right, NULL, 0);
+                if (g_max_client_threads == 0)
+                    logger(LG_INFO, "No limit for the number of concurrent client threads");
+                else
+                    logger(LG_INFO, "Setting maximum number of concurrent client threads to %zu", g_max_client_threads);
             }
             else if (!strcmp(left, "query_timeout")) {
                 int c = atoi(right);
