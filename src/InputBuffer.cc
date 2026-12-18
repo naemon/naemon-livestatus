@@ -6,7 +6,7 @@
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
-#include <sys/select.h>
+#include <poll.h>
 #include <sys/time.h>
 #include <string.h>
 #include <errno.h>
@@ -200,21 +200,21 @@ int InputBuffer::readData()
     struct timeval start;
     gettimeofday(&start, NULL);
 
-    struct timeval tv;
     while (!*_termination_flag)
     {
         if (timeout_reached(&start, g_query_timeout_msec))
             return IB_TIMEOUT;
 
-        tv.tv_sec  = READ_TIMEOUT_USEC / 1000000;
-        tv.tv_usec = READ_TIMEOUT_USEC % 1000000;
+        /* poll() instead of select(): select()'s fd_set overflows for fd
+         * numbers >= FD_SETSIZE and corrupts the stack. POLLIN|POLLERR|POLLHUP
+         * matches select()'s notion of readability, including EOF and errors. */
+        struct pollfd pfd;
+        pfd.fd = _fd;
+        pfd.events = POLLIN;
+        pfd.revents = 0;
 
-        fd_set fds;
-        FD_ZERO(&fds);
-        FD_SET(_fd, &fds);
-
-        int retval = select(_fd + 1, &fds, NULL, NULL, &tv);
-        if (retval > 0 && FD_ISSET(_fd, &fds)) {
+        int retval = poll(&pfd, 1, READ_TIMEOUT_USEC / 1000);
+        if (retval > 0 && (pfd.revents & (POLLIN | POLLERR | POLLHUP))) {
             ssize_t r = read(_fd, _write_pointer, _end_pointer - _write_pointer);
             if (r < 0) {
                 return IB_END_OF_FILE;
