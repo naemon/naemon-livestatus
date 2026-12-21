@@ -101,9 +101,6 @@ void OutputBuffer::writeData(int fd, const char *write_from, size_t to_write)
 {
     while (!*_termination_flag && to_write > 0)
     {
-        /* poll() instead of select(): select()'s fd_set overflows for fd
-         * numbers >= FD_SETSIZE and corrupts the stack. POLLOUT|POLLERR|POLLHUP
-         * matches select()'s notion of writability, including errors/hangup. */
         struct pollfd pfd;
         pfd.fd = fd;
         pfd.events = POLLOUT;
@@ -127,8 +124,6 @@ void OutputBuffer::writeData(int fd, const char *write_from, size_t to_write)
 
 bool OutputBuffer::isAlive(int fd)
 {
-    /* poll() instead of select(): select()'s fd_set overflows for fd
-     * numbers >= FD_SETSIZE and corrupts the stack. */
     struct pollfd pfd;
     pfd.fd = fd;
     pfd.events = POLLOUT;

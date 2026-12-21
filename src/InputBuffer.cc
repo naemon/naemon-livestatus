@@ -205,9 +205,6 @@ int InputBuffer::readData()
         if (timeout_reached(&start, g_query_timeout_msec))
             return IB_TIMEOUT;
 
-        /* poll() instead of select(): select()'s fd_set overflows for fd
-         * numbers >= FD_SETSIZE and corrupts the stack. POLLIN|POLLERR|POLLHUP
-         * matches select()'s notion of readability, including EOF and errors. */
         struct pollfd pfd;
         pfd.fd = _fd;
         pfd.events = POLLIN;

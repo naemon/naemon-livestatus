@@ -117,10 +117,6 @@ static int accept_connection(int sd, int events, void *discard)
 
     reap_client_threads(); /* try to join any finished client threads */
 
-    /* Limit the number of concurrent client threads: each thread pins a
-     * stack and memory for the lifetime of the connection, and past what
-     * the process can back, pthread_create aborts instead of failing.
-     * Reject new connections beyond the limit (0 disables the limit). */
     if (g_max_client_threads > 0 && g_num_client_threads >= g_max_client_threads) {
         logger(LG_WARN, "Too many client threads (%zu of %zu), rejecting connection",
                g_num_client_threads, g_max_client_threads);
