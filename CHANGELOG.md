@@ -4,6 +4,9 @@
 - Log the client address and the full query for rejected requests and errors.
 - Log unsupported filter/list operators once per filter instead of repeatedly.
 - Fix missing return in stats `And`/`Or` line parsing error path.
+- Bound concurrent client connections: the `num_client_threads` module option
+  is a real limit again (default 1024, `0` disables it), and client I/O now
+  uses `poll()` instead of `select()`.
 
 ## v1.6.0 (2026-11-16)
 - Performance: cache host-list and service-list state aggregates; faster JSON string escaping.

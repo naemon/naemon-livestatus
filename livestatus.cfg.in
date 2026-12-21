@@ -1,3 +1,5 @@
 # Naemon config
+# num_client_threads limits the number of concurrent client connections
+# (default 1024; set 0 to disable the limit).
 broker_module=@pkglibdir@/livestatus.so @brokeroptions@
 event_broker_options=-1
