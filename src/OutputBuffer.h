@@ -11,7 +11,8 @@
 #include <string.h>
 using namespace std;
 
-#define INITIAL_OUTPUT_BUFFER_SIZE 1024
+#define INITIAL_OUTPUT_BUFFER_SIZE (1024*1024)
+#define OUTPUT_BUFFER_SHRINK_SIZE (16 * INITIAL_OUTPUT_BUFFER_SIZE)
 
 #define RESPONSE_CODE_OK                 200
 #define RESPONSE_CODE_INVALID_HEADER     400
