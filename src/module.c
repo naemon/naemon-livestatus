@@ -15,7 +15,6 @@
 #include <arpa/inet.h>
 #include <netinet/in.h>
 #include <unistd.h>
-#include <sys/select.h>
 #include <pthread.h>
 #include <stdarg.h>
 #include <errno.h>
@@ -142,20 +141,32 @@ static int accept_connection(int sd, int events, void *discard)
     }
 
     int *arg = malloc(sizeof(int));
+    if (arg == NULL) {
+        logger(LG_ERR, "Failed to allocate memory for client thread argument: %s",
+                strerror(errno));
+        pthread_attr_destroy(&attr);
+        close(cc);
+        return 0;
+    }
     *arg = cc;
 
     thr = malloc(sizeof(pthread_t));
     if (thr == NULL) {
-        /* Just log, and do nothing else, since the pthread_create will abort
-         * anyways */
         logger(LG_ERR, "Failed to allocate memory for client thread ID: %s",
                 strerror(errno));
+        free(arg);
+        pthread_attr_destroy(&attr);
+        close(cc);
+        return 0;
     }
 
     if ((ret = pthread_create(thr, &attr, client_thread, arg)) != 0) {
         logger(LG_ERR, "Failed to create client thread: %s", strerror(ret));
         free(arg);
+        free(thr);
+        pthread_attr_destroy(&attr);
         close(cc);
+        return 0;
     }
     pthread_attr_destroy(&attr);
 

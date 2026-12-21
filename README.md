@@ -72,6 +72,13 @@ will result in something like this:
     }
 ```
 
+## Module options
+
+The broker module accepts `key=value` options after the socket path, e.g.
+`num_client_threads=512` in the `broker_module` line. `num_client_threads`
+limits the number of concurrent client connections (default 1024; 0 disables
+the limit). Connections above the limit are rejected.
+
 ## About Naemon
 
 To find out more about Naemon, see [www.naemon.io](https://www.naemon.io)
